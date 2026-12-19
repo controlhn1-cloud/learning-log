@@ -156,7 +156,7 @@ h1,h2,h3{margin:0;line-height:1.2}
     <button id="thisWk">이번 주</button>
   </div>
   <nav class="tabs" id="tabs">
-    <button data-t="input">입력</button><button data-t="status">현황·승인</button><button data-t="parent">학부모 화면</button><button data-t="settings">설정</button>
+    <button data-t="input">입력</button><button data-t="status">현황·승인</button><button data-t="parent">학부모 화면</button><button data-t="students">학생</button><button data-t="settings">설정</button>
   </nav>
   <div id="banner"></div>
   <div id="view"><div class="empty"><b>불러오는 중…</b></div></div>
@@ -194,7 +194,7 @@ const isBoss=()=>role==='owner';
 function setRole(r){
   if(!r){if(token)call('logout',token).catch(()=>{});token=null;assets=null;Object.assign(st,{students:{},logs:{},photos:{},notices:{}})}
   role=r;try{if(r){sessionStorage.setItem('wl-role',r);sessionStorage.setItem('wl-token',token)}else{sessionStorage.removeItem('wl-role');sessionStorage.removeItem('wl-token')}}catch(e){}
-  if(r&&r!=='owner'){st.teacher=r;if(st.tab==='settings'||st.tab==='status')st.tab='input'}else if(r==='owner'){st.teacher=''}
+  if(r&&r!=='owner'){st.teacher=r;if(st.tab==='settings'||st.tab==='status'||st.tab==='students')st.tab='input'}else if(r==='owner'){st.teacher=''}
   st.open=null;ed=null;render()}
 
 /* ---------- 저장 (구글 시트) ---------- */
@@ -203,7 +203,7 @@ const chains={};let pending=0;
 function handleErr(e,what){const m=String(e?.message||e);if(/로그인이 필요/.test(m)){setRole(null);return}flash(what+': '+m);alertBar(what+': '+m)}
 function toast(m,err){let t=document.getElementById('toast');if(!t){t=document.createElement('div');t.id='toast';t.setAttribute('role','status');document.body.appendChild(t)}t.className='toast'+(err?' err':'');t.textContent=m;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>t.hidden=true,err?8000:3500)}
 function alertBar(m){toast(m,true)}
-const UI_VER='12-19d';
+const UI_VER='12-19e';
 window.addEventListener('error',e=>toast('화면 오류: '+(e.message||e),true));
 window.addEventListener('unhandledrejection',e=>toast('오류: '+((e.reason&&e.reason.message)||e.reason),true));
 function put(col,id,data){
@@ -262,7 +262,7 @@ function header(){
   $('lockBtn').hidden=!(pinsOn()&&unlocked());
   const lk=pinsOn()&&!unlocked(),tch=pinsOn()&&role&&role!=='owner';
   $('tabs').hidden=lk;document.querySelector('.wk').hidden=lk;
-  document.querySelectorAll('#tabs button').forEach(b=>b.hidden=tch&&(b.dataset.t==='status'||b.dataset.t==='settings'));
+  document.querySelectorAll('#tabs button').forEach(b=>b.hidden=tch&&(b.dataset.t==='status'||b.dataset.t==='settings'||b.dataset.t==='students'));
   document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===st.tab));
 }
 function render(){
@@ -289,8 +289,8 @@ function rowInner(id,s){
 function renderInput(){
   const all=visible(),v=$('view');
   if(!Object.keys(st.students).length){
-    v.innerHTML=teacherSel()+`<div class="list"><div class="empty"><b>아직 등록된 학생이 없어요</b>설정 탭에서 선생님과 학생을 등록하면 여기서 매주 일지를 쓸 수 있어요.<br><br><button class="pri" id="goSet">설정으로 가기</button></div></div>`;
-    $('goSet').onclick=()=>go('settings');bindTSel();return;
+    v.innerHTML=teacherSel()+`<div class="list"><div class="empty"><b>아직 등록된 학생이 없어요</b>학생 탭에서 학생을 등록하면 여기서 매주 일지를 쓸 수 있어요.<br><br><button class="pri" id="goSet">학생 등록하러 가기</button></div></div>`;
+    $('goSet').onclick=()=>go('students');bindTSel();return;
   }
   const n=all.filter(([id])=>done(statusOf(id,st.week))).length;
   const counts={};all.forEach(([,s])=>counts[s.grade||'-']=(counts[s.grade||'-']||0)+1);
@@ -584,7 +584,7 @@ function renderSettings(){
   const set=S(),ts=teachers();
   const rows=Object.entries(st.students).sort((a,b)=>gIdx(a[1].grade)-gIdx(b[1].grade)||(a[1].name||'').localeCompare(b[1].name||'','ko'));
   $('view').innerHTML=`
-  <div class="small" style="text-align:right;margin-bottom:6px">화면 버전 ${UI_VER}</div><div class="box newst"><span class="lbl">학생 등록</span>
+  <div class="small" style="text-align:right;margin-bottom:6px">화면 버전 ${UI_VER}</div><div class="box newst" data-part="stu"><span class="lbl">학생 등록</span>
     <div class="nform">
       <label><span class="small">학년</span><select id="nG"><option value="">선택</option>${GRADES.map(g=>`<option ${g===st.newG?'selected':''}>${g}</option>`).join('')}</select></label>
       <label><span class="small">이름</span><input id="nN" placeholder="학생 이름" autocomplete="off"></label>
@@ -593,26 +593,27 @@ function renderSettings(){
     </div>
     <div id="nChips" style="margin-top:6px"></div>
     <button id="nAdd" class="pri" style="margin-top:10px;width:100%">등록</button></div>
-  <div class="box"><span class="lbl">학원</span>
+  <div class="box" data-part="set"><span class="lbl">학원</span>
     <label class="small" for="sAc">학원 이름</label><input id="sAc" value="${esc(set.academy)}" placeholder="예: OO수학학원" style="margin-bottom:10px">
     <label class="small" for="sCl">메시지 맺음말</label><textarea id="sCl" placeholder="궁금하신 점은 언제든 편하게 연락 주세요. 감사합니다.">${esc(set.close)}</textarea></div>
-  <div class="box"><span class="lbl">선생님 · 핀 번호</span>
+  <div class="box" data-part="set"><span class="lbl">선생님 · 핀 번호</span>
     <div class="small">선생님 명단과 핀 번호는 <b>구글 시트의 "핀번호" 탭</b>에서 관리해요. A열에 이름, B열에 숫자 4~6자리 핀을 적으면 돼요. "원장" 줄이 원장 핀이에요. 시트를 고치면 다음 로그인부터 반영돼요.</div>
     <div class="tlist" style="margin-top:10px">${ts.map(t=>`<span style="padding-right:12px">${esc(t.name)}</span>`).join('')||'<span class="small" style="background:none">핀번호 탭에 선생님이 없어요</span>'}</div></div>
   
-  <div class="box"><span class="lbl">학생 <small>${rows.length}명</small></span>
+  <div class="box" data-part="stu"><span class="lbl">등록된 학생 <small>${rows.length}명</small></span>
     <div class="scroll"><table class="stbl"><thead><tr><th>학년</th><th>이름</th><th>담당</th><th>지정교재</th><th></th></tr></thead><tbody>
     ${rows.map(([id,s])=>`<tr data-id="${esc(id)}"><td><select data-k="grade" aria-label="학년"><option value="" ${s.grade?'':'selected'}>학년</option>${GRADES.map(g=>`<option ${g===s.grade?'selected':''}>${g}</option>`).join('')}</select></td><td><input data-k="name" value="${esc(s.name)}" aria-label="이름" style="min-width:90px"></td><td><select data-k="teacher" aria-label="담당"><option value="">미배정</option>${ts.map(t=>`<option value="${esc(t.id)}" ${t.id===s.teacher?'selected':''}>${esc(t.name)}</option>`).join('')}</select></td><td><input data-k="book" value="${esc(s.book)}" aria-label="지정교재" placeholder="눌러서 고르기" style="min-width:160px"></td><td><button data-sdel="${esc(id)}" class="ghost" aria-label="삭제">×</button></td></tr><tr class="cprow" data-for="${esc(id)}" hidden><td colspan="5"></td></tr>`).join('')}
     </tbody></table></div>
     <label class="small" for="sBulk" style="display:block;margin-top:12px">여러 명 한 번에 추가 · 한 줄에 한 명씩 "학년 이름 담당선생님 지정교재" (이름만 적어도 돼요)</label>
     <textarea id="sBulk" placeholder="(예시) 여기에 직접 적어 주세요&#10;초3 김서우&#10;중1 박지민"></textarea>
     <button id="sBadd" class="pri" style="margin-top:8px;width:100%">학생 추가</button></div>
-  <div class="box"><span class="lbl">교재 목록 <small>한 줄에 교재 하나. 단계가 있으면 "교재: 단계1, 단계2"처럼 적어요. 학기(3-1 등)는 학생 학년에 맞춰 나와요</small></span>
+  <div class="box" data-part="set"><span class="lbl">교재 목록 <small>한 줄에 교재 하나. 단계가 있으면 "교재: 단계1, 단계2"처럼 적어요. 학기(3-1 등)는 학생 학년에 맞춰 나와요</small></span>
     <textarea id="sSe" style="min-height:110px" placeholder="딱풀리는수학: 홉, 스텝, 스텝플러스, 점프, 점프플러스&#10;쎈 수학&#10;개념원리">${esc(set.series??DEF_SERIES)}</textarea></div>
-  <div class="box"><span class="lbl">학기별 단원 <small>한 줄에 "초4-1: 큰 수, 각도, …". 일지에서 교재 학기에 맞는 단원이 칩으로 나와요</small></span>
+  <div class="box" data-part="set"><span class="lbl">학기별 단원 <small>한 줄에 "초4-1: 큰 수, 각도, …". 일지에서 교재 학기에 맞는 단원이 칩으로 나와요</small></span>
     <div class="small" style="margin-bottom:6px">초등·중학교 교과서 단원으로 미리 채워 두었어요. 교과서·교재 개정에 따라 다를 수 있으니 확인하고 고쳐 주세요. 중학교 단원은 출판사마다 순서·이름이 조금씩 달라서, 쓰시는 교과서에 맞게 고쳐 주세요.</div>
     <textarea id="sUb" style="min-height:200px">${esc(set.unitsBySem??DEF_UNITS)}</textarea></div>
   <div class="note"></div>`;
+  const part=st.tab==='students'?'stu':'set';$('view').querySelectorAll('[data-part]').forEach(b=>b.hidden=b.dataset.part!==part);
   const saveSet=patch=>{put('settings','main',{...S(),...patch});header()};
   let tmr;const deb=f=>{clearTimeout(tmr);tmr=setTimeout(f,600)};
   $('sAc').oninput=e=>deb(()=>saveSet({academy:e.target.value.trim()}));
@@ -670,7 +671,7 @@ let idle;const poke=()=>{clearTimeout(idle);idle=setTimeout(()=>{if(pinsOn()&&un
 ['pointerdown','keydown'].forEach(x=>addEventListener(x,poke,true));poke();
 
 /* ---------- nav ---------- */
-function go(t){if(pinsOn()&&role!=='owner'&&(t==='status'||t==='settings'))t='input';flushEd();st.tab=t;ed=null;render();scrollTo({top:0})}
+function go(t){if(pinsOn()&&role!=='owner'&&(t==='status'||t==='settings'||t==='students'))t='input';flushEd();st.tab=t;ed=null;render();scrollTo({top:0})}
 $('tabs').onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.t)};
 const goWeek=w=>{flushEd();st.week=w;ed=null;render()};
 $('prevWk').onclick=()=>goWeek(addDays(st.week,-7));
