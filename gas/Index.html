@@ -202,7 +202,7 @@ const chains={};let pending=0;
 function handleErr(e,what){const m=String(e?.message||e);if(/로그인이 필요/.test(m)){setRole(null);return}flash(what+': '+m);alertBar(what+': '+m)}
 function toast(m,err){let t=document.getElementById('toast');if(!t){t=document.createElement('div');t.id='toast';t.setAttribute('role','status');document.body.appendChild(t)}t.className='toast'+(err?' err':'');t.textContent=m;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>t.hidden=true,err?8000:3500)}
 function alertBar(m){toast(m,true)}
-const UI_VER='12-19b';
+const UI_VER='12-19c';
 window.addEventListener('error',e=>toast('화면 오류: '+(e.message||e),true));
 window.addEventListener('unhandledrejection',e=>toast('오류: '+((e.reason&&e.reason.message)||e.reason),true));
 function put(col,id,data){
@@ -601,7 +601,7 @@ function renderSettings(){
         <input id="nB" placeholder="지정교재 (선택)" aria-label="지정교재" style="flex:1;min-width:140px"></div>
       <button id="nAdd" class="pri" style="margin-top:8px;width:100%">등록</button></div>
     <label class="small" for="sBulk" style="display:block;margin-top:12px">여러 명 한 번에 추가 · 한 줄에 한 명씩 "학년 이름 담당선생님 지정교재" (이름만 적어도 돼요)</label>
-    <textarea id="sBulk" placeholder="초3 김서우 김보름 딱풀리는수학 4-1&#10;초4 이하진 김보름&#10;중1 박지민"></textarea>
+    <textarea id="sBulk" placeholder="(예시) 여기에 직접 적어 주세요&#10;초3 김서우&#10;중1 박지민"></textarea>
     <button id="sBadd" class="pri" style="margin-top:8px;width:100%">학생 추가</button></div>
   <div class="box"><span class="lbl">교재 목록 <small>한 줄에 교재 하나. 단계가 있으면 "교재: 단계1, 단계2"처럼 적어요. 학기(3-1 등)는 학생 학년에 맞춰 나와요</small></span>
     <textarea id="sSe" style="min-height:110px" placeholder="딱풀리는수학: 홉, 스텝, 스텝플러스, 점프, 점프플러스&#10;쎈 수학&#10;개념원리">${esc(set.series??DEF_SERIES)}</textarea></div>

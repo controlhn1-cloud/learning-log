@@ -33,26 +33,36 @@ function ss_() {
  * 화면(Index.html)은 GitHub 저장소에서 읽어 와요. 저장소가 바뀌면 5분 안에 반영돼요.
  * 비공개 저장소면 스크립트 속성 GH_TOKEN 에 읽기 전용 토큰을 넣어 두세요.
  * GitHub를 못 읽으면 이 프로젝트 안의 Index 파일을 대신 보여줘요. */
-const UI_SRC = 'https://api.github.com/repos/controlhn1-cloud/learning-log/contents/gas/Index.html?ref=main';
+const UI_RAW = 'https://raw.githubusercontent.com/controlhn1-cloud/learning-log/main/gas/Index.html';
+const UI_API = 'https://api.github.com/repos/controlhn1-cloud/learning-log/contents/gas/Index.html?ref=main';
 const UI_TTL = 300;
+
+function fetchUi_() {
+  const tok = PropertiesService.getScriptProperties().getProperty('GH_TOKEN');
+  const res = tok
+    ? UrlFetchApp.fetch(UI_API, { headers: { Accept: 'application/vnd.github.raw', Authorization: 'Bearer ' + tok }, muteHttpExceptions: true })
+    : UrlFetchApp.fetch(UI_RAW + '?t=' + Date.now(), { muteHttpExceptions: true });
+  if (res.getResponseCode() !== 200) throw new Error('GitHub ' + res.getResponseCode());
+  const html = res.getContentText('UTF-8');
+  if (html.indexOf('google.script.run') < 0) throw new Error('GitHub에서 받은 내용이 화면 파일이 아니에요');
+  return html;
+}
 
 function uiHtml_() {
   const cache = CacheService.getScriptCache();
   const n = Number(cache.get('ui_n') || 0);
   if (n) {
-    const parts = cache.getAll(Array.from({ length: n }, (_, i) => 'ui_' + i));
-    if (Object.keys(parts).length === n) return Array.from({ length: n }, (_, i) => parts['ui_' + i]).join('');
+    const keys = Array.from({ length: n }, (_, i) => 'ui_' + i);
+    const parts = cache.getAll(keys);
+    if (keys.every(k => parts[k] != null)) return keys.map(k => parts[k]).join('');
   }
-  const headers = { Accept: 'application/vnd.github.raw' };
-  const tok = PropertiesService.getScriptProperties().getProperty('GH_TOKEN');
-  if (tok) headers.Authorization = 'Bearer ' + tok;
-  const res = UrlFetchApp.fetch(UI_SRC, { headers: headers, muteHttpExceptions: true });
-  if (res.getResponseCode() !== 200) throw new Error('GitHub ' + res.getResponseCode());
-  const html = res.getContentText('UTF-8');
-  const chunks = {}, size = 90000;
-  for (let i = 0; i * size < html.length; i++) chunks['ui_' + i] = html.slice(i * size, (i + 1) * size);
-  chunks.ui_n = String(Object.keys(chunks).length);
-  cache.putAll(chunks, UI_TTL);
+  const html = fetchUi_();
+  try {
+    const chunks = {}, size = 25000;
+    for (let i = 0; i * size < html.length; i++) chunks['ui_' + i] = html.slice(i * size, (i + 1) * size);
+    chunks.ui_n = String(Object.keys(chunks).length);
+    cache.putAll(chunks, UI_TTL);
+  } catch (e) { console.warn('화면 캐시 저장 실패: ' + e); }
   return html;
 }
 
@@ -60,7 +70,8 @@ function uiHtml_() {
 function updateNow() {
   CacheService.getScriptCache().remove('ui_n');
   const html = uiHtml_();
-  Logger.log('최신 화면을 불러왔어요 (' + html.length + '자)');
+  const m = html.match(/UI_VER='([^']+)'/);
+  Logger.log('최신 화면을 불러왔어요 · 화면 버전 ' + (m ? m[1] : '?') + ' (' + html.length + '자)');
 }
 
 function doGet() {
