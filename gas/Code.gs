@@ -235,10 +235,10 @@ function pins_() {
   const out = { owner: '', teachers: {} };
   if (!sh || sh.getLastRow() < 2) return out;
   sh.getRange(2, 1, sh.getLastRow() - 1, 2).getDisplayValues().forEach(function (r) {
-    const name = String(r[0]).replace(/\s*선생님$/, '').trim();
-    const pin = String(r[1]).trim();
+    const name = String(r[0]).replace(/\s+/g, '').replace(/선생님$/, '');
+    const pin = String(r[1]).replace(/[^0-9]/g, '');
     if (!name) return;
-    if (name === '원장' || name === '원장님') out.owner = pin;
+    if (/^원장/.test(name)) out.owner = pin;
     else if (/^\d{4,6}$/.test(pin)) out.teachers[name] = pin;
   });
   return out;
