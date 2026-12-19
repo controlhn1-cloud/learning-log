@@ -202,6 +202,9 @@ const chains={};let pending=0;
 function handleErr(e,what){const m=String(e?.message||e);if(/로그인이 필요/.test(m)){setRole(null);return}flash(what+': '+m);alertBar(what+': '+m)}
 function toast(m,err){let t=document.getElementById('toast');if(!t){t=document.createElement('div');t.id='toast';t.setAttribute('role','status');document.body.appendChild(t)}t.className='toast'+(err?' err':'');t.textContent=m;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>t.hidden=true,err?8000:3500)}
 function alertBar(m){toast(m,true)}
+const UI_VER='12-19b';
+window.addEventListener('error',e=>toast('화면 오류: '+(e.message||e),true));
+window.addEventListener('unhandledrejection',e=>toast('오류: '+((e.reason&&e.reason.message)||e.reason),true));
 function put(col,id,data){
   if(col==='settings')st.settings={...data};else st[col][id]=data;
   const send=JSON.parse(JSON.stringify(data));if(col==='settings')delete send.teachers;
@@ -580,7 +583,7 @@ function renderSettings(){
   const set=S(),ts=teachers();
   const rows=Object.entries(st.students).sort((a,b)=>gIdx(a[1].grade)-gIdx(b[1].grade)||(a[1].name||'').localeCompare(b[1].name||'','ko'));
   $('view').innerHTML=`
-  <div class="box"><span class="lbl">학원</span>
+  <div class="small" style="text-align:right;margin-bottom:6px">화면 버전 ${UI_VER}</div><div class="box"><span class="lbl">학원</span>
     <label class="small" for="sAc">학원 이름</label><input id="sAc" value="${esc(set.academy)}" placeholder="예: OO수학학원" style="margin-bottom:10px">
     <label class="small" for="sCl">메시지 맺음말</label><textarea id="sCl" placeholder="궁금하신 점은 언제든 편하게 연락 주세요. 감사합니다.">${esc(set.close)}</textarea></div>
   <div class="box"><span class="lbl">선생님 · 핀 번호</span>
