@@ -328,3 +328,20 @@ function inFolder_(file) {
   while (ps.hasNext()) if (ps.next().getId() === id) return true;
   return false;
 }
+
+/** 편집기에서 실행: 웹앱이 실제로 읽는 시트 주소와 핀번호 탭 상태를 보여줘요(핀 숫자는 안 보여줘요). */
+function checkPins() {
+  const ss = ss_();
+  Logger.log('웹앱이 쓰는 시트: ' + ss.getName() + '\n' + ss.getUrl());
+  const sh = ss.getSheetByName(PIN_SHEET);
+  if (!sh) { Logger.log('이 시트에 "' + PIN_SHEET + '" 탭이 없어요. 탭 이름을 확인해 주세요.'); return; }
+  const rows = sh.getLastRow() < 2 ? [] : sh.getRange(2, 1, sh.getLastRow() - 1, 2).getDisplayValues();
+  rows.forEach(function (r, i) {
+    const pin = String(r[1]).replace(/[^0-9]/g, '');
+    if (!String(r[0]).trim() && !pin) return;
+    Logger.log((i + 2) + '번째 줄: "' + r[0] + '" · 핀 ' + pin.length + '자리' + (/^\d{4,6}$/.test(pin) ? ' (정상)' : ' (4~6자리 숫자가 아니에요)'));
+  });
+  const p = pins_();
+  Logger.log(p.owner ? '원장 핀: 찾았어요 (' + p.owner.length + '자리)' : '원장 핀: 못 찾았어요. A열에 "원장"이라고 적어 주세요.');
+  Logger.log('선생님: ' + (Object.keys(p.teachers).join(', ') || '없음'));
+}
