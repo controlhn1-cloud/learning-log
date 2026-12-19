@@ -83,6 +83,7 @@ h1,h2,h3{margin:0;line-height:1.2}
 .small{font-size:13px;color:var(--mute)}
 .empty{text-align:center;padding:36px 16px;color:var(--mute)}
 .empty b{display:block;color:var(--ink);font-size:20px;margin-bottom:6px}
+.nrow{display:grid;grid-template-columns:1.4fr 1fr 1.2fr;gap:8px}.nrow2{display:grid;grid-template-columns:1fr auto;gap:8px;margin-top:8px}.nrow input,.nrow select,.nrow2 input{width:100%;min-width:0}.nrow2 button{padding:0 22px;white-space:nowrap}
 .nform{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.nform label{display:flex;flex-direction:column;gap:4px}.nform .wide{grid-column:1/-1}.nform select,.nform input{width:100%}@media(max-width:520px){.nform{grid-template-columns:1fr 1fr}.nform label:nth-child(2){grid-column:1/-1;order:-1}}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:999;background:#222;color:#fff;border-radius:12px;padding:12px 18px;font-size:15px;box-shadow:0 6px 20px rgba(0,0,0,.25);max-width:90vw;text-align:center}.toast.err{background:#c0392b}
 .banner{background:var(--rs);color:var(--red);border-radius:10px;padding:10px 14px;font-size:14px;margin-bottom:12px}
@@ -203,7 +204,7 @@ const chains={};let pending=0;
 function handleErr(e,what){const m=String(e?.message||e);if(/로그인이 필요/.test(m)){setRole(null);return}flash(what+': '+m);alertBar(what+': '+m)}
 function toast(m,err){let t=document.getElementById('toast');if(!t){t=document.createElement('div');t.id='toast';t.setAttribute('role','status');document.body.appendChild(t)}t.className='toast'+(err?' err':'');t.textContent=m;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>t.hidden=true,err?8000:3500)}
 function alertBar(m){toast(m,true)}
-const UI_VER='12-19e';
+const UI_VER='12-19f';
 window.addEventListener('error',e=>toast('화면 오류: '+(e.message||e),true));
 window.addEventListener('unhandledrejection',e=>toast('오류: '+((e.reason&&e.reason.message)||e.reason),true));
 function put(col,id,data){
@@ -584,15 +585,20 @@ function renderSettings(){
   const set=S(),ts=teachers();
   const rows=Object.entries(st.students).sort((a,b)=>gIdx(a[1].grade)-gIdx(b[1].grade)||(a[1].name||'').localeCompare(b[1].name||'','ko'));
   $('view').innerHTML=`
-  <div class="small" style="text-align:right;margin-bottom:6px">화면 버전 ${UI_VER}</div><div class="box newst" data-part="stu"><span class="lbl">학생 등록</span>
-    <div class="nform">
-      <label><span class="small">학년</span><select id="nG"><option value="">선택</option>${GRADES.map(g=>`<option ${g===st.newG?'selected':''}>${g}</option>`).join('')}</select></label>
-      <label><span class="small">이름</span><input id="nN" placeholder="학생 이름" autocomplete="off"></label>
-      <label><span class="small">담당 선생님</span><select id="nT"><option value="">미배정</option>${ts.map(t=>`<option value="${esc(t.id)}" ${t.id===st.newT?'selected':''}>${esc(t.name)}</option>`).join('')}</select></label>
-      <label class="wide"><span class="small">지정교재 (선택 · 아래 칩을 눌러도 돼요)</span><input id="nB" placeholder="예: 딱풀리는수학 스텝 3-1" autocomplete="off"></label>
+  <div class="small" style="text-align:right;margin-bottom:6px">화면 버전 ${UI_VER}</div><div class="box newst" data-part="stu"><span class="lbl">학생 한 명 추가</span>
+    <div class="nrow">
+      <input id="nN" placeholder="이름" aria-label="이름" autocomplete="off">
+      <select id="nG" aria-label="학년"><option value="">학년</option>${GRADES.map(g=>`<option ${g===st.newG?'selected':''}>${g}</option>`).join('')}</select>
+      <select id="nT" aria-label="담당 선생님"><option value="">담당</option>${ts.map(t=>`<option value="${esc(t.id)}" ${t.id===st.newT?'selected':''}>${esc(t.name)}</option>`).join('')}</select>
     </div>
-    <div id="nChips" style="margin-top:6px"></div>
-    <button id="nAdd" class="pri" style="margin-top:10px;width:100%">등록</button></div>
+    <div class="nrow2">
+      <input id="nB" placeholder="지정교재 (예: 딱풀리는수학 5-2)" aria-label="지정교재" autocomplete="off">
+      <button id="nAdd" class="pri">추가</button>
+    </div>
+    <div id="nChips" hidden style="margin-top:8px"></div></div>
+  <div class="box" data-part="stu"><span class="lbl">여러 명 한 번에 붙여넣기</span>
+    <textarea id="sBulk" aria-label="여러 명 붙여넣기" placeholder="한 줄에 한 명: 이름,학년,담당,지정교재&#10;예) 김서아,초5,김효혜,딱풀리는수학 5-2"></textarea>
+    <button id="sBadd" class="pri" style="margin-top:8px;width:100%">붙여넣은 학생 모두 추가</button></div>
   <div class="box" data-part="set"><span class="lbl">학원</span>
     <label class="small" for="sAc">학원 이름</label><input id="sAc" value="${esc(set.academy)}" placeholder="예: OO수학학원" style="margin-bottom:10px">
     <label class="small" for="sCl">메시지 맺음말</label><textarea id="sCl" placeholder="궁금하신 점은 언제든 편하게 연락 주세요. 감사합니다.">${esc(set.close)}</textarea></div>
@@ -604,9 +610,7 @@ function renderSettings(){
     <div class="scroll"><table class="stbl"><thead><tr><th>학년</th><th>이름</th><th>담당</th><th>지정교재</th><th></th></tr></thead><tbody>
     ${rows.map(([id,s])=>`<tr data-id="${esc(id)}"><td><select data-k="grade" aria-label="학년"><option value="" ${s.grade?'':'selected'}>학년</option>${GRADES.map(g=>`<option ${g===s.grade?'selected':''}>${g}</option>`).join('')}</select></td><td><input data-k="name" value="${esc(s.name)}" aria-label="이름" style="min-width:90px"></td><td><select data-k="teacher" aria-label="담당"><option value="">미배정</option>${ts.map(t=>`<option value="${esc(t.id)}" ${t.id===s.teacher?'selected':''}>${esc(t.name)}</option>`).join('')}</select></td><td><input data-k="book" value="${esc(s.book)}" aria-label="지정교재" placeholder="눌러서 고르기" style="min-width:160px"></td><td><button data-sdel="${esc(id)}" class="ghost" aria-label="삭제">×</button></td></tr><tr class="cprow" data-for="${esc(id)}" hidden><td colspan="5"></td></tr>`).join('')}
     </tbody></table></div>
-    <label class="small" for="sBulk" style="display:block;margin-top:12px">여러 명 한 번에 추가 · 한 줄에 한 명씩 "학년 이름 담당선생님 지정교재" (이름만 적어도 돼요)</label>
-    <textarea id="sBulk" placeholder="(예시) 여기에 직접 적어 주세요&#10;초3 김서우&#10;중1 박지민"></textarea>
-    <button id="sBadd" class="pri" style="margin-top:8px;width:100%">학생 추가</button></div>
+    </div>
   <div class="box" data-part="set"><span class="lbl">교재 목록 <small>한 줄에 교재 하나. 단계가 있으면 "교재: 단계1, 단계2"처럼 적어요. 학기(3-1 등)는 학생 학년에 맞춰 나와요</small></span>
     <textarea id="sSe" style="min-height:110px" placeholder="딱풀리는수학: 홉, 스텝, 스텝플러스, 점프, 점프플러스&#10;쎈 수학&#10;개념원리">${esc(set.series??DEF_SERIES)}</textarea></div>
   <div class="box" data-part="set"><span class="lbl">학기별 단원 <small>한 줄에 "초4-1: 큰 수, 각도, …". 일지에서 교재 학기에 맞는 단원이 칩으로 나와요</small></span>
@@ -628,21 +632,27 @@ function renderSettings(){
     btn.closest('td').innerHTML=bookChips(v,s.grade,id)+'<div class="small" style="margin-top:6px">칩을 누르면 바로 저장돼요</div>'});
   tb.addEventListener('change',e=>{const tr=e.target.closest('tr'),k=e.target.dataset.k;if(!tr||!k)return;const id=tr.dataset.id;put('students',id,{...st.students[id],[k]:e.target.value.trim()})});
   $('view').querySelectorAll('[data-sdel]').forEach(b=>b.onclick=()=>{if(!b.dataset.arm){b.dataset.arm=1;b.textContent='삭제?';setTimeout(()=>{if(b.isConnected){delete b.dataset.arm;b.textContent='×'}},3000);return}del('students',b.dataset.sdel);renderSettings()});
-  $('nN').onkeydown=e=>{if(e.key==='Enter')$('nAdd').click()};
+  $('nN').onkeydown=$('nB').onkeydown=e=>{if(e.key==='Enter')$('nAdd').click()};
   const nChips=()=>{$('nChips').innerHTML=bookChips($('nB').value.trim(),$('nG').value,'new')};nChips();
   $('nG').onchange=()=>{st.newG=$('nG').value;nChips()};
   $('nT').onchange=()=>{st.newT=$('nT').value};
-  $('nB').oninput=nChips;
+  $('nB').oninput=nChips;$('nB').onfocus=()=>{$('nChips').hidden=false;nChips()};
   $('nChips').addEventListener('click',e=>{const btn=e.target.closest('[data-ck]');if(!btn)return;$('nB').value=chipPick(btn,$('nB').value.trim());nChips()});
   $('nAdd').onclick=()=>{const name=$('nN').value.trim();if(!name){toast('학생 이름을 적어 주세요',true);$('nN').focus();return}
     put('students',uid(),{name,grade:$('nG').value,teacher:$('nT').value,book:$('nB').value.trim(),created:new Date().toISOString()});
     st.newG=$('nG').value;st.newT=$('nT').value;
     renderSettings();toast(name+' 학생을 등록했어요');$('nN').focus()};
   $('sBadd').onclick=()=>{
-    let n=0;$('sBulk').value.split('\n').forEach(line=>{const a=line.trim().split(/\s+/);if(!a[0])return;
-      let grade=GRADES.includes(a[0])?a.shift():'';const name=a.shift();if(!name)return;
-      let teacher='';if(a.length){const t=ts.find(t=>t.name===a[0]||t.name===a[0]+' 선생님'||t.name.replace(/\s*선생님$/,'')===a[0]);if(t){teacher=t.id;a.shift()}}
-      put('students',uid(),{name,grade,teacher,book:a.join(' '),created:new Date().toISOString()});n++});
+    const findT=x=>{x=String(x||'').replace(/\s+/g,'').replace(/선생님$/,'');return x?ts.find(t=>t.name.replace(/\s+/g,'').replace(/선생님$/,'')===x):null};
+    let n=0;const miss=new Set();
+    $('sBulk').value.split('\n').forEach(line=>{line=line.trim();if(!line)return;
+      let name,grade='',teacher='',book='';
+      if(/[,\t]/.test(line)){const a=line.split(/[,\t]/).map(x=>x.trim());name=a[0];
+        grade=GRADES.includes(a[1])?a[1]:'';const t=findT(a[2]);if(t)teacher=t.id;else if(a[2])miss.add(a[2]);book=a.slice(3).filter(Boolean).join(' ')}
+      else{const a=line.split(/\s+/);grade=GRADES.includes(a[0])?a.shift():'';name=a.shift();
+        if(a.length){const t=findT(a[0]);if(t){teacher=t.id;a.shift()}}book=a.join(' ')}
+      if(!name)return;put('students',uid(),{name,grade,teacher,book,created:new Date().toISOString()});n++});
+    if(n&&miss.size){renderSettings();toast(n+'명을 추가했어요. 담당 '+[...miss].join(', ')+' 선생님은 핀번호 탭에 없어서 미배정으로 넣었어요.',true);return}
     renderSettings();n?flash(n+'명을 추가했어요'):toast('추가할 학생이 없어요. 칸에 학생 이름을 적어 주세요.',true)};
 }
 
