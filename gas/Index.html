@@ -204,7 +204,7 @@ const chains={};let pending=0;
 function handleErr(e,what){const m=String(e?.message||e);if(/로그인이 필요/.test(m)){setRole(null);return}flash(what+': '+m);alertBar(what+': '+m)}
 function toast(m,err){let t=document.getElementById('toast');if(!t){t=document.createElement('div');t.id='toast';t.setAttribute('role','status');document.body.appendChild(t)}t.className='toast'+(err?' err':'');t.textContent=m;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>t.hidden=true,err?8000:3500)}
 function alertBar(m){toast(m,true)}
-const UI_VER='12-19i';
+const UI_VER='12-19j';
 window.addEventListener('error',e=>toast('화면 오류: '+(e.message||e),true));
 window.addEventListener('unhandledrejection',e=>toast('오류: '+((e.reason&&e.reason.message)||e.reason),true));
 function put(col,id,data){
@@ -362,7 +362,7 @@ function buildEd(){
   $('e2w').onclick=()=>{ed.from=st.week;ed.to=addDays(st.week,11);$('eFrom').value=ed.from;$('eTo').value=ed.to;save()};
   $('eRate').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const r=Number(b.dataset.r);ed.rate=ed.rate===r?null:r;$('eRate').querySelectorAll('button').forEach(x=>x.classList.toggle('on',Number(x.dataset.r)===ed.rate));save()};
   $('addBook').onclick=()=>{ed.books.push({name:'',unit:'',page:'',assigned:false});drawBooks(false);save()};
-  el.querySelectorAll('[data-addt]').forEach(b=>b.onclick=()=>{const last=ed.tests[ed.tests.length-1];ed.tests.push({grade:last?.grade||s.grade||'',unit:b.dataset.addt==='마무리평가'||b.dataset.addt==='기타 평가'?'':last?.unit||'',type:b.dataset.addt,score:''});drawTests(false,s);save()});
+  el.querySelectorAll('[data-addt]').forEach(b=>b.onclick=()=>{const last=ed.tests[ed.tests.length-1];ed.tests.push({grade:last?.grade||defSem(s.grade,ed.books[0]?.name),unit:b.dataset.addt==='마무리평가'||b.dataset.addt==='기타 평가'?'':last?.unit||'',type:b.dataset.addt,score:''});drawTests(false,s);save()});
 }
 const DEF_SERIES='딱풀리는수학: 홉, 스텝, 스텝플러스, 점프, 점프플러스';
 /* 교재 목록 한 줄: "교재 이름" 또는 "교재 이름: 단계1, 단계2" */
@@ -429,12 +429,15 @@ function drawBooks(lockd){
   $('books').querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{ed.books.splice(Number(b.dataset.del),1);drawBooks(false);save()});
 }
 function refreshUnits(i){const el=$('books').querySelector(`.upick[data-i="${i}"]`),b=ed.books[i];if(el&&b)el.innerHTML=unitChips(semKey(b.name,st.students[ed.sid]?.grade),b.unit,i)}
-function testKey(t){const lv=splitBook(ed.books[0]?.name).level,sem=lv?lv.split('-')[1]:curSem();return t.grade?t.grade+'-'+sem:''}
+const SEMS=[...[1,2,3,4,5,6].flatMap(n=>['초'+n+'-1','초'+n+'-2']),...[1,2,3].flatMap(n=>['중'+n+'-1','중'+n+'-2'])];
+const semLabel=g=>/^초\d-\d$/.test(g||'')?g.slice(1):(g||'');
+const defSem=(grade,book)=>{const stg=(grade||'')[0],lv=splitBook(book||'').level;if(lv&&(stg==='초'||stg==='중'))return stg+lv;const n=String(grade||'').slice(1);return n&&(stg==='초'||stg==='중')?stg+n+'-'+curSem():''};
+function testKey(t){if(/-\d$/.test(t.grade||''))return t.grade;const lv=splitBook(ed.books[0]?.name).level,sem=lv?lv.split('-')[1]:curSem();return t.grade?t.grade+'-'+sem:''}
 function drawTests(lockd,s){
   const dis=lockd?'disabled':'';
   $('tests').innerHTML=ed.tests.length?ed.tests.map((t,i)=>`<div class="test">
     <select data-t="${i}" data-k="type" ${dis} aria-label="평가 종류">${TYPES.map(x=>`<option ${x===kindOf(t)?'selected':''}>${x}</option>`).join('')}</select>
-    <select data-t="${i}" data-k="grade" ${dis} aria-label="학년">${GRADES.map(g=>`<option ${g===t.grade?'selected':''}>${g}</option>`).join('')}</select>
+    <select data-t="${i}" data-k="grade" ${dis} aria-label="학기"><option value="">학기</option>${(SEMS.includes(t.grade)||!t.grade?SEMS:[t.grade,...SEMS]).map(g=>`<option value="${g}" ${g===t.grade?'selected':''}>${semLabel(g)}</option>`).join('')}</select>
     <input class="u" data-t="${i}" data-k="unit"  value="${esc(t.unit)}" ${dis} placeholder="${kindOf(t)==='기타 평가'?'평가 이름 (예: 경시 모의고사)':'단원'}" aria-label="${kindOf(t)==='기타 평가'?'평가 이름':'단원'}">
     <input data-t="${i}" data-k="score" value="${esc(t.score)}" ${dis} inputmode="numeric" placeholder="점수" aria-label="점수">
     <button type="button" data-tdel="${i}" ${dis} aria-label="삭제">×</button></div>${lockd||kindOf(t)==='기타 평가'?'<div style="margin-bottom:10px"></div>':`<div class="tpick" data-i="${i}" style="margin:-2px 0 12px">${unitChips(testKey(t),t.unit,'t'+i)}</div>`}`).join(''):'<div class="small" style="margin-bottom:8px">이번 주에 본 평가가 없어요</div>';
@@ -483,7 +486,7 @@ async function aiComment(){
 학생: ${s.name} (${s.grade||''})
 진도: ${ed.books.map(x=>[x.name,x.unit,x.page?'~p.'+x.page:''].filter(Boolean).join(' ')).join(' / ')}
 숙제: ${ed.hw||'-'} / 수행률 ${ed.rate==null?'-':ed.rate+'%'}
-평가: ${ed.tests.map(t=>`${kindOf(t)} ${t.grade} ${t.unit} ${t.score}점`).join(', ')||'없음'}
+평가: ${ed.tests.map(t=>`${kindOf(t)} ${semLabel(t.grade)} ${t.unit} ${t.score}점`).join(', ')||'없음'}
 선생님 메모: ${base||'(없음)'}`;
   try{const r=await sample(prompt,{signal:busy.signal,onText:({text})=>{$('eCm').value=text}});ed.comment=r.text.trim();$('eCm').value=ed.comment;save(0);flash('AI가 다듬었어요. 보내기 전에 꼭 읽어 주세요.')}
   catch(e){$('eCm').value=base;if(e?.code==='not_granted'){sample=null;b.hidden=true}else if(e?.name!=='AbortError')flash(e?.code==='rate_limited'?'잠시 후 다시 시도해 주세요.':'다듬지 못했어요: '+(e?.message||e))}
@@ -545,7 +548,7 @@ function parentText(sid){
   if(attLine(l))L.push('■ 출석: '+attLine(l));
   if(l.rate!=null)L.push(`■ 숙제 수행률: ${l.rate}%`);
   l.books.filter(b=>b.name||b.unit).forEach(b=>L.push(`■ 진도: ${[b.name,b.unit,b.page?'~p.'+b.page:''].filter(Boolean).join(' ')}`));
-  l.tests.filter(t=>t.unit||t.score).forEach(t=>L.push(`■ ${kindOf(t)}: `+[t.grade,t.unit,t.score!==''&&t.score!=null?t.score+'점':''].filter(Boolean).join(' ')));
+  l.tests.filter(t=>t.unit||t.score).forEach(t=>L.push(`■ ${kindOf(t)}: `+[semLabel(t.grade),t.unit,t.score!==''&&t.score!=null?t.score+'점':''].filter(Boolean).join(' ')));
   if(l.hw)L.push(`■ 숙제: ${l.hw}`);
   if(l.comment)L.push('','▶ 선생님 코멘트',l.comment);
   const tn0=tName(s.teacher);
@@ -568,7 +571,7 @@ function renderParent(){
     ${attLine(l)?`<div><div class="k">출석</div>${l.attSet?`<div class="v"><b>${SESS}회 중 ${attCount(l)}회</b> 출석</div><div class="dots">${Array.from({length:SESS},(_,i)=>`<span class="${(l.att||[])[i]===true?'on':''}">${i+1}회</span>`).join('')}</div>`:''}</div>`:''}
     ${l.rate!=null?`<div><div class="k">숙제 수행률</div><div class="v"><b>${l.rate}%</b> 수행</div><div class="bar"><i style="width:${l.rate}%"></i></div></div>`:''}
     ${l.books.some(b=>b.name||b.unit||b.page)?`<div><div class="k">이번 주 진도</div>${l.books.filter(b=>b.name||b.unit||b.page).map(b=>`<div class="v">${[b.name?esc(b.name):'',[b.unit?`<b>${esc(b.unit)}</b>`:'',b.page?'~p.'+esc(b.page):''].filter(Boolean).join(' ')].filter(Boolean).join('<br>')}</div>`).join('')}</div>`:''}
-    ${l.tests.some(t=>t.unit||t.score)?`<div><div class="k">평가</div>${l.tests.filter(t=>t.unit||t.score).map(t=>`<div class="sc"><span><span style="color:#1e7a62;font-weight:700">${esc(kindOf(t))}</span> ${esc(t.grade)} ${esc(t.unit)}</span><b>${t.score!==''&&t.score!=null?esc(t.score)+'점':''}</b></div>`).join('')}</div>`:''}
+    ${l.tests.some(t=>t.unit||t.score)?`<div><div class="k">평가</div>${l.tests.filter(t=>t.unit||t.score).map(t=>`<div class="sc"><span><span style="color:#1e7a62;font-weight:700">${esc(kindOf(t))}</span> ${esc(semLabel(t.grade))} ${esc(t.unit)}</span><b>${t.score!==''&&t.score!=null?esc(t.score)+'점':''}</b></div>`).join('')}</div>`:''}
     ${l.hw?`<div><div class="k">숙제</div><div class="v">${esc(l.hw)}</div></div>`:''}
     ${l.comment?`<div><div class="k">선생님 코멘트</div><div class="v" style="white-space:pre-wrap">${esc(l.comment)}</div></div>`:''}
     ${noticesFor(s.grade,st.week).map(n=>`<div style="background:#fff7d6;border-radius:12px;padding:12px 14px"><div class="k" style="color:#8a6400">학원 공지사항</div><div class="v" style="white-space:pre-wrap">${esc(n.text)}</div></div>`).join('')}
