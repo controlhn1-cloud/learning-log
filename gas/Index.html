@@ -204,7 +204,7 @@ const chains={};let pending=0;
 function handleErr(e,what){const m=String(e?.message||e);if(/로그인이 필요/.test(m)){setRole(null);return}flash(what+': '+m);alertBar(what+': '+m)}
 function toast(m,err){let t=document.getElementById('toast');if(!t){t=document.createElement('div');t.id='toast';t.setAttribute('role','status');document.body.appendChild(t)}t.className='toast'+(err?' err':'');t.textContent=m;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>t.hidden=true,err?8000:3500)}
 function alertBar(m){toast(m,true)}
-const UI_VER='12-19j';
+const UI_VER='12-19k';
 window.addEventListener('error',e=>toast('화면 오류: '+(e.message||e),true));
 window.addEventListener('unhandledrejection',e=>toast('오류: '+((e.reason&&e.reason.message)||e.reason),true));
 function put(col,id,data){
@@ -612,8 +612,8 @@ function renderSettings(){
     <div class="tlist" style="margin-top:10px">${ts.map(t=>`<span style="padding-right:12px">${esc(t.name)}</span>`).join('')||'<span class="small" style="background:none">핀번호 탭에 선생님이 없어요</span>'}</div></div>
   
   <div class="box" data-part="stu"><span class="lbl">등록된 학생 <small>${rows.length}명</small></span>
-    <div class="scroll"><table class="stbl"><thead><tr><th>학년</th><th>이름</th><th>담임</th><th>지정교재</th><th></th></tr></thead><tbody>
-    ${rows.map(([id,s])=>`<tr data-id="${esc(id)}"><td><select data-k="grade" aria-label="학년"><option value="" ${s.grade?'':'selected'}>학년</option>${GRADES.map(g=>`<option ${g===s.grade?'selected':''}>${g}</option>`).join('')}</select></td><td><input data-k="name" value="${esc(s.name)}" aria-label="이름" style="min-width:90px"></td><td><select data-k="teacher" aria-label="담임"><option value="">미배정</option>${ts.map(t=>`<option value="${esc(t.id)}" ${t.id===s.teacher?'selected':''}>${esc(t.name)}</option>`).join('')}</select></td><td><input data-k="book" value="${esc(s.book)}" aria-label="지정교재" placeholder="눌러서 고르기" style="min-width:160px"></td><td><button data-sdel="${esc(id)}" class="ghost" aria-label="삭제">×</button></td></tr><tr class="cprow" data-for="${esc(id)}" hidden><td colspan="5"></td></tr>`).join('')}
+    <div class="scroll"><table class="stbl"><thead><tr><th>이름</th><th>학년</th><th>담임</th><th>지정교재</th><th></th></tr></thead><tbody>
+    ${rows.map(([id,s])=>`<tr data-id="${esc(id)}"><td><input data-k="name" value="${esc(s.name)}" aria-label="이름" style="min-width:80px"></td><td><select data-k="grade" aria-label="학년" style="min-width:76px"><option value="" ${s.grade?'':'selected'}>학년</option>${GRADES.map(g=>`<option ${g===s.grade?'selected':''}>${g}</option>`).join('')}</select></td><td><select data-k="teacher" aria-label="담임" style="min-width:96px"><option value="">미배정</option>${ts.map(t=>`<option value="${esc(t.id)}" ${t.id===s.teacher?'selected':''}>${esc(t.name)}</option>`).join('')}</select></td><td><input data-k="book" value="${esc(s.book)}" aria-label="지정교재" placeholder="눌러서 고르기" style="min-width:160px"></td><td><button data-sdel="${esc(id)}" class="ghost" aria-label="삭제">×</button></td></tr><tr class="cprow" data-for="${esc(id)}" hidden><td colspan="5"></td></tr>`).join('')}
     </tbody></table></div>
     </div>
   <div class="box" data-part="set"><span class="lbl">교재 목록 <small>한 줄에 교재 하나. 단계가 있으면 "교재: 단계1, 단계2"처럼 적어요. 학기(3-1 등)는 학생 학년에 맞춰 나와요</small></span>
