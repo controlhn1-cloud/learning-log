@@ -204,7 +204,7 @@ const chains={};let pending=0;
 function handleErr(e,what){const m=String(e?.message||e);if(/로그인이 필요/.test(m)){setRole(null);return}flash(what+': '+m);alertBar(what+': '+m)}
 function toast(m,err){let t=document.getElementById('toast');if(!t){t=document.createElement('div');t.id='toast';t.setAttribute('role','status');document.body.appendChild(t)}t.className='toast'+(err?' err':'');t.textContent=m;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>t.hidden=true,err?8000:3500)}
 function alertBar(m){toast(m,true)}
-const UI_VER='12-19h';
+const UI_VER='12-19i';
 window.addEventListener('error',e=>toast('화면 오류: '+(e.message||e),true));
 window.addEventListener('unhandledrejection',e=>toast('오류: '+((e.reason&&e.reason.message)||e.reason),true));
 function put(col,id,data){
@@ -550,7 +550,7 @@ function parentText(sid){
   if(l.comment)L.push('','▶ 선생님 코멘트',l.comment);
   const tn0=tName(s.teacher);
   if(String(s.grade||'').startsWith('초')){L.push('',elemClose()+(tn0?` 담임 ${tn0} 드림`:''))}
-  else{L.push('',S().close||'궁금하신 점은 언제든 편하게 연락 주세요. 감사합니다.');if(tn0)L.push(`담임 ${tn0} 선생님 드림`)}
+  else{L.push('',S().close||'궁금하신 점은 언제든 편하게 연락 주세요. 감사합니다.');if(tn0)L.push(`담임 ${tn0} 드림`)}
   const ns=noticesFor(s.grade,st.week);if(ns.length){L.push('','━━━━━━━━━━',`[${S().academy||'학원'} 공지사항]`);ns.forEach(n=>L.push(n.text))}
   return L.join('\n').replace(/\n{3,}/g,'\n\n').trim();
 }
